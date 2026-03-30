@@ -1,0 +1,37 @@
+services:
+  db:
+    image: postgres:15
+    container_name: meeting_db
+    restart: always
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: meeting_db
+    volumes:
+      - meeting-planner_db_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+
+  migrate:
+    image: migrate/migrate
+    container_name: meeting_migrate
+    restart: on-failure
+    depends_on:
+      - db
+    command: ["-path", "/migrations", "-database", "postgres://postgres:postgres@db:5432/meeting_db?sslmode=disable", "up"]
+    volumes:
+      - ./migrations:/migrations
+
+  app:
+    build: .
+    container_name: meeting_app
+    restart: always
+    depends_on:
+      - db
+    environment:
+      - DB_DSN=postgres://postgres:postgres@db:5432/meeting_db?sslmode=disable
+    ports:
+      - "8080:8080"
+
+volumes:
+  meeting-planner_db_data:
